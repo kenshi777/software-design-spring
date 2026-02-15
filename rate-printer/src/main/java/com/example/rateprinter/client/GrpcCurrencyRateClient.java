@@ -5,6 +5,8 @@ import com.example.currencyrate.grpc.CurrencyRateResponse;
 import com.example.currencyrate.grpc.CurrencyRateServiceGrpc;
 import io.grpc.ManagedChannel;
 import io.grpc.ManagedChannelBuilder;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -13,6 +15,8 @@ import jakarta.annotation.PreDestroy;
 
 @Component
 public class GrpcCurrencyRateClient implements CurrencyRateClient {
+
+    private static final Logger logger = LoggerFactory.getLogger(GrpcCurrencyRateClient.class);
 
     @Value("${grpc.client.currency-rate-provider.host:localhost}")
     private String host;
@@ -29,7 +33,7 @@ public class GrpcCurrencyRateClient implements CurrencyRateClient {
                 .usePlaintext()
                 .build();
         blockingStub = CurrencyRateServiceGrpc.newBlockingStub(channel);
-        System.out.println("gRPC Client connected to " + host + ":" + port);
+        logger.info("gRPC Client connected to {}:{}", host, port);
     }
 
     @PreDestroy

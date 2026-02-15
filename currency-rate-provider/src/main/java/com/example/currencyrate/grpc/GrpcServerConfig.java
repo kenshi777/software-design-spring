@@ -2,6 +2,8 @@ package com.example.currencyrate.grpc;
 
 import io.grpc.Server;
 import io.grpc.ServerBuilder;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -13,6 +15,8 @@ import java.io.IOException;
 
 @Configuration
 public class GrpcServerConfig {
+
+    private static final Logger logger = LoggerFactory.getLogger(GrpcServerConfig.class);
 
     @Value("${grpc.server.port:9090}")
     private int grpcPort;
@@ -32,10 +36,10 @@ public class GrpcServerConfig {
                 .build()
                 .start();
 
-        System.out.println("gRPC Server started on port " + grpcPort);
+        logger.info("gRPC Server started on port {}", grpcPort);
 
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            System.out.println("Shutting down gRPC server");
+            logger.info("Shutting down gRPC server");
             stop();
         }));
     }
