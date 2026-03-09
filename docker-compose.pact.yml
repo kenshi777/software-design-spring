@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  pact-broker-db:
+    image: postgres:15-alpine
+    container_name: pact-broker-db
+    environment:
+      POSTGRES_USER: pact
+      POSTGRES_PASSWORD: pact
+      POSTGRES_DB: pact
+    volumes:
+      - pact-broker-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pact"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  pact-broker:
+    image: pactfoundation/pact-broker:latest
+    container_name: pact-broker
+    ports:
+      - "9292:9292"
+    depends_on:
+      pact-broker-db:
+        condition: service_healthy
+    environment:
+      PACT_BROKER_DATABASE_ADAPTER: postgres
+      PACT_BROKER_DATABASE_HOST: pact-broker-db
+      PACT_BROKER_DATABASE_NAME: pact
+      PACT_BROKER_DATABASE_USERNAME: pact
+      PACT_BROKER_DATABASE_PASSWORD: pact
+      PACT_BROKER_PORT: 9292
+      PACT_BROKER_LOG_LEVEL: INFO
+      PACT_BROKER_ALLOW_PUBLIC_READ: "true"
+      PACT_BROKER_PUBLIC_HEARTBEAT: "true"
+
+volumes:
+  pact-broker-data:
