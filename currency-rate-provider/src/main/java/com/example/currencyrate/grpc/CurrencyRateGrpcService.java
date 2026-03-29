@@ -33,12 +33,16 @@ public class CurrencyRateGrpcService extends CurrencyRateServiceGrpc.CurrencyRat
             return;
         }
 
+        logger.info("Received request: currencyPair={}", currencyPair);
+
         double rate = currencyRateService.getCurrencyRate(currencyPair);
 
         CurrencyRateResponse response = CurrencyRateResponse.newBuilder()
                 .setCurrencyPair(currencyPair)
                 .setRate(rate)
                 .build();
+
+        logger.info("Sending response: currencyPair={}, rate={}", currencyPair, String.format("%.2f", rate));
 
         responseObserver.onNext(response);
         responseObserver.onCompleted();

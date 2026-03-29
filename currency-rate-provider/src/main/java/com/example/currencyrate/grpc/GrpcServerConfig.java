@@ -2,11 +2,11 @@ package com.example.currencyrate.grpc;
 
 import io.grpc.Server;
 import io.grpc.ServerBuilder;
+import io.grpc.ServerInterceptors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import jakarta.annotation.PostConstruct;
@@ -22,17 +22,20 @@ public class GrpcServerConfig {
     private int grpcPort;
 
     private final CurrencyRateGrpcService currencyRateGrpcService;
+    private final GrpcMetricsInterceptor grpcMetricsInterceptor;
     private Server server;
 
     @Autowired
-    public GrpcServerConfig(CurrencyRateGrpcService currencyRateGrpcService) {
+    public GrpcServerConfig(CurrencyRateGrpcService currencyRateGrpcService,
+                            GrpcMetricsInterceptor grpcMetricsInterceptor) {
         this.currencyRateGrpcService = currencyRateGrpcService;
+        this.grpcMetricsInterceptor = grpcMetricsInterceptor;
     }
 
     @PostConstruct
     public void start() throws IOException {
         server = ServerBuilder.forPort(grpcPort)
-                .addService(currencyRateGrpcService)
+                .addService(ServerInterceptors.intercept(currencyRateGrpcService, grpcMetricsInterceptor))
                 .build()
                 .start();
 

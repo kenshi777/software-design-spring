@@ -116,8 +116,9 @@ public class LoadBalancedCurrencyRateClient implements CurrencyRateClient {
             .build();
 
         try {
+            logger.info("Sending request to {}: currencyPair={}", instance.getInstanceId(), currencyPair);
             CurrencyRateResponse response = stub.getCurrencyRate(request);
-            logger.info("[{}] rate: {}", instance.getInstanceId(), response.getRate());
+            logger.info("Received response from {}: currencyPair={}, rate={}", instance.getInstanceId(), currencyPair, String.format("%.2f", response.getRate()));
             return response.getRate();
         } catch (Exception e) {
             logger.error("Error calling instance {}: {}", instance.getInstanceId(), e.getMessage());
