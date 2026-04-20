@@ -1,0 +1,56 @@
+services:
+  zookeeper:
+    image: zookeeper:3.8
+    ports:
+      - "2181:2181"
+    environment:
+      ZOO_MY_ID: 1
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9190:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./grafana/dashboards:/var/lib/grafana/dashboards
+    depends_on:
+      - prometheus
+
+  currency-rate-provider:
+    build:
+      context: ./currency-rate-provider
+    image: software-design-spring/currency-rate-provider:1.0.0
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      ZOOKEEPER_CONNECTION_STRING: zookeeper:2181
+      ZOOKEEPER_BASE_PATH: /services
+    stop_grace_period: 35s
+    depends_on:
+      - zookeeper
+
+  rate-printer:
+    build:
+      context: ./rate-printer
+    image: software-design-spring/rate-printer:1.0.0
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      ZOOKEEPER_CONNECTION_STRING: zookeeper:2181
+      ZOOKEEPER_BASE_PATH: /services
+      CURRENCY_PROVIDER_HOST: currency-rate-provider
+      CURRENCY_PROVIDER_PORT: "9090"
+    stop_grace_period: 35s
+    depends_on:
+      - zookeeper
+      - currency-rate-provider
