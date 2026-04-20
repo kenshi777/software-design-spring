@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Configuration;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.io.IOException;
+import java.util.concurrent.TimeUnit;
 
 @Configuration
 public class GrpcServerConfig {
@@ -20,6 +21,9 @@ public class GrpcServerConfig {
 
     @Value("${grpc.server.port:9090}")
     private int grpcPort;
+
+    @Value("${grpc.server.shutdown-timeout-seconds:25}")
+    private long shutdownTimeoutSeconds;
 
     private final CurrencyRateGrpcService currencyRateGrpcService;
     private final GrpcMetricsInterceptor grpcMetricsInterceptor;
@@ -40,17 +44,27 @@ public class GrpcServerConfig {
                 .start();
 
         logger.info("gRPC Server started on port {}", grpcPort);
-
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            logger.info("Shutting down gRPC server");
-            stop();
-        }));
     }
 
     @PreDestroy
     public void stop() {
-        if (server != null) {
-            server.shutdown();
+        if (server == null || server.isShutdown()) {
+            return;
+        }
+        logger.info("gRPC graceful shutdown started (timeout {}s)", shutdownTimeoutSeconds);
+        server.shutdown();
+        try {
+            if (server.awaitTermination(shutdownTimeoutSeconds, TimeUnit.SECONDS)) {
+                logger.info("gRPC server terminated gracefully");
+            } else {
+                logger.warn("gRPC server did not terminate within {}s, forcing shutdownNow()", shutdownTimeoutSeconds);
+                server.shutdownNow();
+                server.awaitTermination(5, TimeUnit.SECONDS);
+            }
+        } catch (InterruptedException e) {
+            logger.warn("Interrupted while waiting for gRPC server shutdown, forcing shutdownNow()");
+            server.shutdownNow();
+            Thread.currentThread().interrupt();
         }
     }
 }
